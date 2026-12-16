@@ -1,0 +1,71 @@
+name: Publish AFI
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: afi-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  test:
+    uses: ./.github/workflows/test.yml
+
+  release:
+    name: Publish verified archives
+    if: github.ref == 'refs/heads/main'
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.13'
+      - name: Build and verify the release
+        run: |
+          python tools/release.py build
+          (cd dist && sha256sum -c SHA256SUMS)
+      - name: Publish a new version and verify the download
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          version="$(python skills/afi/scripts/afi.py --version)"
+          tag="v$version"
+          if [[ "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" != "$GITHUB_SHA" ]]; then
+            echo "A newer commit is on main. Skipping publication."
+            exit 0
+          fi
+          if draft="$(gh release view "$tag" --json isDraft --jq '.isDraft')"; then
+            if [[ "$draft" == true ]]; then
+              echo "::error::A draft already exists for $tag. Review it before retrying."
+              exit 1
+            fi
+            echo "$tag is already published. Existing assets will be preserved."
+            exit 0
+          else
+            refs="$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/$tag" --jq '.[].ref')"
+            if grep -Fxq "refs/tags/$tag" <<< "$refs"; then
+              echo "::error::The tag $tag already exists without a published release."
+              exit 1
+            fi
+            gh release create "$tag" --target "$GITHUB_SHA" --title "AFI $tag" \
+              --notes "Install the Codex skill from afi-$version.zip, or use hankerspace/afi@$tag in GitHub Actions. The project archive contains the full source and test suite." \
+              "dist/afi-$version.zip" "dist/afi-project-$version.zip" dist/SHA256SUMS
+          fi
+          download="$(mktemp -d)"
+          gh release download "$tag" --dir "$download" --pattern 'afi-*.zip' --pattern SHA256SUMS
+          cmp dist/SHA256SUMS "$download/SHA256SUMS"
+          (cd "$download" && sha256sum -c SHA256SUMS)
+          echo "Verified [AFI $tag]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/tag/$tag)." >> "$GITHUB_STEP_SUMMARY"

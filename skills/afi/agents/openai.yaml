@@ -1,0 +1,4 @@
+interface:
+  display_name: "AFI — Auto Fullstack Improver"
+  short_description: "Refactor code, check the UI, and improve user journeys"
+  default_prompt: "Use $afi to improve this project in order, from code refactoring to UI checks and UX improvements. Verify each change."

@@ -1,0 +1,46 @@
+name: Install AFI
+description: Install the Auto Fullstack Improver skill for Codex on a GitHub Actions runner.
+inputs:
+  skills-dir:
+    description: Parent directory for afi. Defaults to the skills directory under CODEX_HOME or ~/.codex.
+    required: false
+    default: ""
+outputs:
+  path:
+    description: Absolute path to the installed AFI directory.
+    value: ${{ steps.install.outputs.path }}
+  version:
+    description: Installed AFI version without the v prefix.
+    value: ${{ steps.install.outputs.version }}
+runs:
+  using: composite
+  steps:
+    - name: Install and verify AFI
+      id: install
+      shell: python
+      env:
+        AFI_SKILLS_DIR: ${{ inputs.skills-dir }}
+      run: |
+        import os
+        from pathlib import Path
+        import subprocess
+        import sys
+
+        root = Path(os.environ["GITHUB_ACTION_PATH"])
+        home = Path(os.environ.get("CODEX_HOME") or Path.home() / ".codex")
+        parent = Path(os.environ["AFI_SKILLS_DIR"] or home / "skills").expanduser().resolve()
+        skill = parent / "afi"
+        if any(ch in str(skill) for ch in "\r\n"):
+            raise SystemExit("The AFI path cannot contain a newline.")
+        subprocess.run(
+            [sys.executable, "-B", root / "tools/release.py", "install", "--dest", parent],
+            check=True,
+        )
+        version = subprocess.check_output(
+            [sys.executable, "-B", skill / "scripts/afi.py", "--version"], text=True
+        ).strip()
+        with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+            print(f"path={skill}", file=output)
+            print(f"version={version}", file=output)
+        with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as env:
+            print(f"AFI_HOME={skill}", file=env)
