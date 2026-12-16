@@ -3,7 +3,7 @@
 import hashlib
 import json
 import re
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 PHASES = ("code", "ui", "ux")
 STATUSES = ("pass", "fixed", "open", "blocked")
@@ -31,7 +31,8 @@ def unique_keys(pairs):
 
 def load(path):
     require(path.is_file() and not path.is_symlink(), f"Missing file or disallowed symbolic link {path}")
-    require(path.stat().st_size <= 8 * 1024**2, f"JSON file too large {path}")
+    limit = 128 if path.name in {"state.json", "plan.json", "code.json", "ui.json", "ux.json"} else 8
+    require(path.stat().st_size <= limit * 1024**2, f"JSON file too large {path}")
     try:
         data = json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=unique_keys)
     except ValueError as exc:
@@ -75,7 +76,7 @@ def proof(root, name):
     return digest(path)
 
 
-def validate_case(root, phase, key, case, mode, hashes):
+def validate_case(root, phase, key, case, mode, hashes, *, whole=False):
     require(re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9_-]{0,62}", key), f"Invalid check ID {key!r}")
     label = f"{phase}/{key}"
     require(isinstance(case, dict), f"{label} must be an object")
@@ -85,6 +86,13 @@ def validate_case(root, phase, key, case, mode, hashes):
     require(status in STATUSES, f"{label} — unknown status {status}")
     require(mode != "audit" or status != "fixed", f"{label} — audit mode cannot mark a check as fixed")
     allowed = BASE | {"evidence", "source"}
+    if whole and phase == "code":
+        allowed.add("files")
+        files = case.get("files")
+        require(isinstance(files, list) and files and all(map(nonempty, files))
+                and len(files) == len(set(files)), f"{label} — list the exact files reviewed")
+        require(len({PurePosixPath(p).parent for p in files}) == 1,
+                f"{label} — separate checks by directory")
     if "source" in case:
         require(nonempty(case["source"]), f"{label} — empty source")
     if status in ("fixed", "open"):
@@ -128,7 +136,7 @@ def validate_case(root, phase, key, case, mode, hashes):
                 f"{label} — use separate files for before and after evidence")
 
 
-def validate_phase(root, phase, mode):
+def validate_phase(root, phase, mode, *, whole=False):
     path = root / f"{phase}.json"
     doc = load(path)
     hashes = {path.name: digest(path)}
@@ -141,5 +149,5 @@ def validate_phase(root, phase, mode):
         checks = doc["checks"]
         require(isinstance(checks, dict) and checks, f"{phase} — no checks recorded")
         for key, case in checks.items():
-            validate_case(root, phase, key, case, mode, hashes)
+            validate_case(root, phase, key, case, mode, hashes, whole=whole)
     return doc, hashes

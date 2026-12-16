@@ -12,7 +12,7 @@ Use the stated need, existing workflows and product rules. Label assumptions abo
 | `steps` | What actions were actually tried, and in what order? |
 | `observed` | Where did the task succeed, fail or require avoidable effort? |
 
-Prioritize the primary journey, expensive mistakes, changed areas, onboarding and return visits. Avoid inventing a human interface for a bare API. For a CLI, check help, invalid arguments, actionable errors, output and recovery.
+Start with primary journeys and expensive mistakes. Continue through every task in each application, including secondary actions, onboarding, return visits, alternate roles and recovery. Cross-check the plan against all entry points. Avoid inventing a human interface for a bare API. For a CLI, check help, invalid arguments, actionable errors, output and recovery.
 
 ## Perform and interpret
 

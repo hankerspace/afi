@@ -19,12 +19,13 @@ FILES = (
     "SKILL.md", "agents/openai.yaml",
     "references/capture.md", "references/code.md", "references/journal.md",
     "references/ui.md", "references/ux.md",
-    "scripts/afi.py", "scripts/capture.mjs", "scripts/report.py", "scripts/validation.py",
+    "references/coverage.md", "scripts/afi.py", "scripts/capture.mjs", "scripts/report.py",
+    "scripts/inventory.py", "scripts/validation.py",
 )
 PROJECT = (
     "README.md", ".gitignore", "action.yml", ".github/workflows/test.yml",
     ".github/workflows/release.yml", "package.json", "package-lock.json",
-    "tests/test_pipeline.py", "tests/test_release.py", "tests/capture.test.mjs",
+    "tests/test_pipeline.py", "tests/test_coverage.py", "tests/test_release.py", "tests/capture.test.mjs",
     "tools/release.py",
 )
 

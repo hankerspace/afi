@@ -3,7 +3,7 @@
 [![Publish AFI](https://github.com/hankerspace/afi/actions/workflows/release.yml/badge.svg)](https://github.com/hankerspace/afi/actions/workflows/release.yml)
 [![Release](https://img.shields.io/github/v/release/hankerspace/afi)](https://github.com/hankerspace/afi/releases/latest)
 
-AFI is a Codex skill for improving an existing application. It follows one user goal through three stages, preserves the evidence for each change and produces a local HTML report and a JSON summary.
+AFI is a Codex skill for improving an entire project. It inventories the working tree, reviews each application and shared package, and tracks unfinished work across sessions. It preserves evidence for each change and produces a local HTML report and a JSON summary.
 
 | Stage | What Codex does | How it checks the result |
 |---|---|---|
@@ -23,13 +23,25 @@ For a project-only installation, run the command in the target repository with `
 
 Open a new Codex session in the project you want to improve. Try one of these prompts.
 
-**Apply and verify improvements**
+**Improve the entire project**
 
-> $afi Improve signup from the API to the confirmation screen. Keep the API contract stable. Check desktop and mobile layouts, then test successful signup and recovery from an invalid email using test data.
+> $afi Improve the whole repository. Start with signup, then continue through every remaining app, service and user journey. Preserve public contracts and verify the results.
 
 **Audit without product edits**
 
-> $afi Audit search without editing the product. Check loading, empty results and recovery from a typo. Rank findings by impact and include evidence.
+> $afi Audit the entire project without editing the product. Rank findings by impact and include evidence.
+
+## Coverage and interrupted runs
+
+Whole-project review is the default, even from a subdirectory of a Git repository. The CLI inventories tracked and non-ignored untracked paths, including initialized submodules, or walks the directory tree outside Git. It excludes common untracked caches and dependency folders and avoids following symbolic links. See [coverage and recovery](skills/afi/references/coverage.md) for the exact workflow.
+
+1. **Code** requires evidence or a documented blocker for each path. One generic check spanning multiple directories is rejected.
+2. **UI and UX** require a plan for every directory before code can be sealed. Each plan lists the screen and journey check IDs or explains why the phase does not apply. Both stages must account for every planned ID.
+3. **Completion** requires all three stages. The CLI rejects omitted paths, missing cases and newly discovered files until they are reconciled. The report separates reviewed and blocked items. A blocker keeps the strict result incomplete even when all other work is done.
+
+Codex saves progress in small batches. If the session ends, start another session in the same project and ask `$afi Resume the unfinished whole-project review.` The skill finds matching runs, validates saved evidence and continues from the remaining queue. It needs an active agent session to work. A user-requested limited review uses `--focused` with an explicit scope and is labeled separately.
+
+The CLI can check the file inventory and the declared screen and journey IDs. Codex still needs to discover runtime-only routes, roles and feature flags, assess the evidence and recheck changes to existing files. Coverage of the inventory alone cannot prove that every possible interaction was exercised.
 
 ## Install in GitHub Actions
 
@@ -48,7 +60,7 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.13"
-      - uses: hankerspace/afi@v1.1.0
+      - uses: hankerspace/afi@v1.2.0
         id: afi
       - name: Verify the installed skill
         run: |
@@ -64,11 +76,11 @@ Download the two ZIP files and `SHA256SUMS` from [GitHub Releases](https://githu
 
 ```sh
 shasum -a 256 -c SHA256SUMS
-unzip afi-project-1.1.0.zip
+unzip afi-project-1.2.0.zip
 python3 AFI/tools/release.py install
 ```
 
-Use `sha256sum -c SHA256SUMS` on Linux. For a custom skills directory, append `--dest /path/to/skills`. If you already manage the skills directory yourself, the smaller `afi-1.1.0.zip` contains just the installable `afi/` folder. Back up any existing custom installation outside your skills directory before changing versions.
+Use `sha256sum -c SHA256SUMS` on Linux. For a custom skills directory, append `--dest /path/to/skills`. If you already manage the skills directory yourself, the smaller `afi-1.2.0.zip` contains just the installable `afi/` folder. Back up any existing custom installation outside your skills directory before changing versions.
 
 ## What a run produces
 

@@ -34,7 +34,7 @@ class Pipeline(unittest.TestCase):
         return proc.stdout + proc.stderr
 
     def init(self, mode="improve"):
-        self.call("init", "--scope", "Cart", "--mode", mode)
+        self.call("init", "--focused", "--scope", "Cart", "--mode", mode)
         ev = self.run_dir / "evidence"
         (ev / "initial.log").write_text("initial output", encoding="utf-8")
         (ev / "final.log").write_text("final output", encoding="utf-8")

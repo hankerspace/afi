@@ -71,7 +71,8 @@ async function measure(page, axe) {
         && !el.closest('[aria-hidden=true]'))
       .map(el => el.getAttribute('aria-level') || el.tagName.slice(1));
     return {
-      viewport: [innerWidth, innerHeight], contentWidth: html.scrollWidth,
+      viewport: [innerWidth, innerHeight], layoutViewport: [html.clientWidth, html.clientHeight],
+      contentWidth: html.scrollWidth,
       overflowX: Math.max(0, html.scrollWidth - html.clientWidth),
       headingLevels: heads.slice(0, 100),
       focus: rect && document.activeElement !== document.body

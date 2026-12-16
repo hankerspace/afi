@@ -9,7 +9,7 @@
 
 ## Choose a small operation
 
-Start with rules that have to change in several places together, then address risky paths, complex branches and local maintenance costs. File length alone is weak evidence for a rewrite.
+Start with rules that have to change in several places together, then address risky paths, complex branches and local maintenance costs. In a whole-project run, return to the queue after each batch and finish the other areas even when the main path passes. File length alone is weak evidence for a rewrite.
 
 | Observed problem | Local change | Risk to test |
 |---|---|---|

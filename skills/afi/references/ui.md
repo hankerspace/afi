@@ -12,7 +12,7 @@ A recurring accessibility defect still warrants a fix. Preserve brand identity u
 
 ## Plan coverage before editing
 
-Inventory screens from navigation, routing, roles and shared components. Include relevant alternate entry points, menus, dialogs and transient states. Document sampling and exclusions in `basis`.
+Reconcile the UI plan with navigation, routing, roles and shared components across every app. Include alternate entry points, menus, dialogs and transient states. Add missing cases to the plan before proceeding. Document environment limits and explicit exclusions in `basis`.
 
 | Surface | Cases to check | Evidence to keep |
 |---|---|---|
@@ -21,7 +21,7 @@ Inventory screens from navigation, routing, roles and shared components. Include
 | Native mobile | Small and large screens, supported rotations, text size, soft keyboard and safe areas | Device or simulator, OS, scale and gesture |
 | Shared component | Supported variants plus at least one integrated screen | Props, state, host screen and baseline rule |
 
-For critical screens, cover supported environments and relevant initial, loading, content, empty, error, permission and success states. Sample equivalent screens only after verifying that they share code and rendering. Stay within supported platforms and themes.
+For every screen, cover supported environments and applicable initial, loading, content, empty, error, permission and success states. Reuse shared setup, then check each screen in context. Record unreachable combinations as blocked. Stay within supported platforms and themes.
 
 ## Observe and measure
 

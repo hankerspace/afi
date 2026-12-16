@@ -1,6 +1,6 @@
 # Evidence journal
 
-The agent investigates the product. The CLI checks stage order, record structure and evidence integrity. It writes inside the run directory and never edits the product. The report interface is in English. Write findings in English unless requested otherwise.
+The agent investigates the product. The CLI checks stage order, record structure, [whole-project coverage](coverage.md) and evidence integrity. It writes inside the run directory and never edits the product. The report interface is in English. Write findings in English unless requested otherwise.
 
 ## Start or resume
 
@@ -8,13 +8,15 @@ From the target root, set `AFI_HOME` to the installed skill directory and choose
 
 ```sh
 PROJECT="$PWD"
-RUN="$HOME/.afi/runs/$(date -u +%Y%m%dT%H%M%SZ)-account"
 CLI="$AFI_HOME/scripts/afi.py"
-python3 "$CLI" init "$RUN" --project "$PROJECT" --scope "Account API and profile form"
+python3 "$CLI" pending --project "$PROJECT"
+# If there is no matching unfinished run
+RUN="$HOME/.afi/runs/$(date -u +%Y%m%dT%H%M%SZ)-project"
+python3 "$CLI" init "$RUN" --project "$PROJECT"
 python3 "$CLI" status "$RUN"
 ```
 
-Add `--mode audit` to `init` for a review without product edits. The default is `improve`. Initialization refuses an existing path. To resume, reuse `RUN`, call `status` and check that the target and test conditions still match. Leave `run.json` (initial Git state when available) and `state.json` (sealed file hashes) intact. Use one writer per run.
+Add `--mode audit` to `init` for a review without product edits. The default is `improve`. A scope description alone keeps whole-project coverage. Only use `--focused --scope "specific user limit"` when the user explicitly restricts the work. Initialization refuses an existing path. To resume, reuse `RUN`, call `status` and check that the target and test conditions still match. Leave `run.json` (initial Git state when available) and `state.json` (inventory and file hashes) intact. Use one writer per run.
 
 ## Record the checks
 
@@ -51,10 +53,10 @@ Here is an example of `ui.json`. Substitute actual observations. Reuse IDs acros
 Use `source` to identify a product location such as `path:line`, symbol, component or screen. It is optional for `pass` and `blocked`. Prioritize data loss or service failure as P0, a blocked primary task as P1, a problem with a workaround as P2 and minor polish as P3.
 
 - Use paths relative to the run directory under `evidence/` with forward slashes. Store regular files locally. URLs and symbolic links are rejected. Supported extensions are `png jpg jpeg webp log txt md json diff`. Open the files and inspect them before sealing. File headers alone do not prove their contents.
-- **Code** — each evidence list must include a log, text, Markdown or JSON record of the command or procedure, inputs, outcome, real exit status and limitations. Preserve both executions even if their outputs match. Beware of pipelines that hide test failures.
+- **Code** — in a whole-project run include `files` with the exact paths reviewed in one directory and complete `plan.json` before sealing code. Each evidence list must include a log, text, Markdown or JSON record of the command or procedure, inputs, outcome, real exit status and limitations. Preserve both executions even if their outputs match. Beware of pipelines that hide test failures.
 - **UI** — include an actual screenshot in each list. Use separate IDs when states or environments produce different outcomes.
 - **UX** — add a sequence such as `"steps": ["Open profile", "Enter an invalid address", "Correct and save", "Reload"]`. Attach step-level observations. Record attempted steps for blocked journeys. A terminal trace can document CLI use.
-- If an entire UI or UX phase does not apply, replace its file with `{"na":"specific reason"}`. Missing access or tools count as `blocked`. An audit that found no issues still records the checks that passed.
+- If an entire UI or UX phase does not apply and has no planned IDs, replace its file with `{"na":"specific reason"}`. Missing access or tools count as `blocked`. An audit that found no issues still records the checks that passed.
 
 Use the same `source` and `action` text when one fix affects several cases. The report groups matching actions by status and keeps their highest priority. Check counts retain each tested condition.
 

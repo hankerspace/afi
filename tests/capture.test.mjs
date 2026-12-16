@@ -65,6 +65,8 @@ test('mobile interaction, assertions, accessibility and blocked requests', async
   assert.deepEqual(JSON.parse(json), trace);
   const metrics = trace.steps[2].metrics;
   assert.ok(metrics.overflowX > 0);
+  assert.equal(metrics.layoutViewport[0], 390);
+  assert.equal(metrics.overflowX, metrics.contentWidth - metrics.layoutViewport[0]);
   assert.equal(metrics.focus.tag, 'INPUT');
   assert.ok(metrics.accessibility.violations.some(v => v.id === 'label'));
   assert.ok((await readFile(join(out, '06.png'))).length > 500);

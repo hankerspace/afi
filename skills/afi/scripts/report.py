@@ -70,9 +70,36 @@ def row(phase, key, case):
         parts.append(f'<p><strong>{verb}</strong> {escape(case["action"])}</p>')
     if "source" in case:
         parts.append(f'<p><code>{escape(case["source"])}</code></p>')
+    if "files" in case:
+        entries = "".join(f"<li><code>{escape(p)}</code></li>" for p in case["files"])
+        parts.append(f'<details><summary>Project paths ({len(case["files"])})</summary><ul>{entries}</ul></details>')
     before = files(case.get("before", []), "Before")
     after = files(case.get("evidence", []), "After" if before else "Evidence")
     return "".join(parts) + f'<div class="files">{before}{after}</div></article>'
+
+
+def coverage_panel(coverage):
+    scope = coverage["scope"]
+    if scope != "project":
+        label = "Focused review" if scope == "focused" else "Legacy review"
+        return f'<p class="meta">{label} · No project-wide coverage check</p>'
+    parts = ['<div class="coverage"><h2>Project coverage</h2>',
+             f'<p>{coverage["directories"]} directories · {escape(coverage["method"])}</p>']
+    for phase, counts in coverage["stages"].items():
+        unit = "paths" if phase == "code" else "planned checks"
+        result = (f'{counts["reviewed"]}/{counts["total"]} {unit} reviewed · {counts["blocked"]} blocked'
+                  if counts["total"] else "Not applicable")
+        parts.append(f'<p><strong>{TITLES[phase]}</strong> {result}</p>')
+    parts.append('<details><summary>UI and UX scope by directory</summary>')
+    for directory, decisions in coverage["plan"].items():
+        parts.append(f'<p><code>{escape(directory)}</code></p>')
+        for phase, choice in decisions.items():
+            description = ("Not applicable — " + escape(choice["na"]) if isinstance(choice, dict)
+                           else ", ".join(escape(key) for key in choice))
+            parts.append(f'<p><strong>{phase.upper()}</strong> {description}</p>')
+    parts.append('<p>Excluded metadata and cache names for untracked paths · '
+                 + ', '.join(map(escape, coverage["excluded_cache_names"])) + '</p></details></div>')
+    return "".join(parts)
 
 
 def render(summary):
@@ -87,6 +114,7 @@ def render(summary):
         f'<h1>{escape(meta["project"])}</h1><p class="scope">{escape(meta["scope"])}</p>',
         f'<p class="meta">{mode} · {date} · {revision} · {dirty}</p>',
         f'<h2>{escape(summary["verdict"])}</h2>',
+        coverage_panel(summary["coverage"]),
     ]
     if summary["actions"]:
         parts.append('<div class="actions"><strong>Distinct actions</strong>')
@@ -157,6 +185,9 @@ header code{margin-left:auto}strong{margin-right:6px}.tag{border-radius:4px;font
 .files div{margin-top:16px}.files a{color:#005d65;display:block;margin:6px 0;font-size:14px}
 img{display:block;width:100%;max-height:430px;object-fit:contain;object-position:top;background:#f4f6f7;margin-bottom:6px}
 footer{margin-top:40px;color:#465c5c}
+.coverage{padding:18px 22px;background:#edf3f0;margin:20px 0;border-radius:10px}
+.coverage h2{margin-top:0;font-size:19px}summary{cursor:pointer;color:#005d65}
+.coverage details code{display:block;border-top:1px solid #c9d6d5;padding-top:10px;font-weight:bold}
 @media print{body{background:white}main{width:100%;margin:0}nav{display:none}article{break-inside:avoid}
 article[hidden],section[hidden],.actions[hidden],.actions p[hidden]{display:block!important}}
 </style></head><body>"""
